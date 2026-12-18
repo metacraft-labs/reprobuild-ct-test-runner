@@ -32,10 +32,11 @@ const ctTestSpecs: seq[CtTestSpec] = @[
     forksNimCompile = true),
   spec(slUnittestParallel, "t_ct_test_runner_partition_file_mode",
     forksNimCompile = true),
-  # ---- ct_test_runner_adapter (4 tests, consume repro_test_adapters) ----
+  # ---- ct_test_runner_adapter (5 tests, consume repro_test_adapters) ----
   # ``t_adapter_satisfies_interface`` is a pure in-process contract check (no
   # subprocess); the other three fork ``nim c`` to compile adapter fixtures.
   spec(slRunnerAdapter, "t_adapter_satisfies_interface"),
+  spec(slRunnerAdapter, "t_adapter_run_batch_plans_ct_test_request"),
   spec(slRunnerAdapter, "t_adapter_list_and_enumerate",
     forksNimCompile = true),
   spec(slRunnerAdapter, "t_adapter_framework_dispatch",

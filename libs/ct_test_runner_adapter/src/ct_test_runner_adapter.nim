@@ -195,6 +195,91 @@ proc adapterEnumerateInvocation(binary: TestBinary): seq[QualifiedName] =
   of tfCtTestParallel: enumerateCtTestParallel(binary.path)
   of tfDirect: enumerateDirect(binary.path)
 
+# --------------------------------------------------------------------------
+# runBatch: the run action that calls ``ct test run --request``
+# (reprobuild-pm spec/Clispec-Library.md "Round 12", "The ``TestRunner``
+# adapter for ``ct test``"). Nothing runs here: the plan is data, and the
+# stdlib's ``runTests`` lowers it.
+# --------------------------------------------------------------------------
+
+const
+  CtTestRequestSchema* = "ct-test-request/1"
+  CtTestTool* = "ct"
+
+proc testRunDir*(outRoot, actionId: string): string =
+  ## ``<out>/test-runs/<id>``: where the request, the empty depfile, the
+  ## results document and the evidence of one run action live.
+  outRoot & "/test-runs/" & actionId
+
+const RecorderTools* = [("mcr", "ct-mcr"), ("rr", "rr")]
+  ## The tool each native recorder is (CT-Test-Recorded-Runs.md §3). ``lang``
+  ## is the language's own recorder, part of the interpreter the program
+  ## runs under, and names no tool.
+
+proc recorderTool*(name: string): string =
+  for (n, tool) in RecorderTools:
+    if n == name: return tool
+  ""
+
+proc ctTestRequest*(programs: seq[TestProgram]; selection: TestSelection;
+                    outRoot, actionId: string;
+                    options = TestRunOptions()): JsonNode =
+  ## The request document (``ct-test-request/1``). Every path is relative to
+  ## the package root, the action's working directory.
+  let dir = testRunDir(outRoot, actionId)
+  var progs = newJArray()
+  for p in programs:
+    progs.add %*{"name": p.name, "binary": p.binary, "kind": $p.kind,
+                 "backend": (if p.backend.len > 0: p.backend else: "c")}
+  var names = newJArray()
+  for n in selection.names: names.add %n
+  result = %*{"schema": CtTestRequestSchema, "outRoot": outRoot,
+     "results": dir & "/results.json", "evidence": dir & "/evidence",
+     "programs": progs, "selection": {"names": names}}
+  if options.recorders.len > 0:
+    # The recorders are named by their tools: the recipe is evaluated before
+    # any tool is provisioned, and ``ct test`` finds each on the action's PATH.
+    var recs = newJArray()
+    for r in options.recorders:
+      let tool = recorderTool(r)
+      if tool.len > 0: recs.add %*{"name": r, "program": tool}
+      else: recs.add %*{"name": r}
+    result["record"] = %*{"recorders": recs,
+      "keep": (if options.recordKeep.len > 0: options.recordKeep else: "failed"),
+      "gate": (if options.recordGate.len > 0: options.recordGate else: "none")}
+
+proc ctTestRunBatch*(programs: seq[TestProgram]; selection: TestSelection;
+                     outRoot, actionId: string;
+                     options: TestRunOptions): TestRunPlan {.gcsafe.} =
+  doAssert programs.len > 0, "ct test run action '" & actionId &
+    "' names no test program"
+  let dir = testRunDir(outRoot, actionId)
+  let request = dir & "/request.json"
+  let depfile = dir & "/run.d"
+  result = TestRunPlan(actionId: actionId,
+    argv: @[CtTestTool, "test", "run", "--request=" & request],
+    files: @[(path: request,
+              content: $ctTestRequest(programs, selection, outRoot, actionId,
+                options)),
+             (path: depfile, content: "")],
+    outputs: @[dir & "/results.json", dir & "/evidence"],
+    depfile: depfile,
+    suppressMonitorShimSeed: true,
+    toolRefs: @[CtTestTool])
+  # A recorder is a tool the action runs: its identity keys the action, so a
+  # new recorder build reruns the recorded tests.
+  for r in options.recorders:
+    let tool = recorderTool(r)
+    if tool.len > 0 and tool notin result.toolRefs:
+      result.toolRefs.add tool
+  # The action is keyed on what it is given: the request, the programs, what
+  # they launch, and the ``ct`` it runs (a tool identity, ``toolRefs``).
+  result.inputs.add request
+  for p in programs:
+    result.inputs.add p.binary
+    for l in p.launches: result.inputs.add l
+    for e in p.extraInputs: result.inputs.add e
+
 proc ctTestRunner*(): TestRunner =
   ## Construct a fully populated ``TestRunner`` whose vtable runs each test
   ## binary in-process via the protocol indicated by that binary's
@@ -202,7 +287,7 @@ proc ctTestRunner*(): TestRunner =
   ## ``TestFramework``). The reprobuild project installs the returned value
   ## via the active build context's ``setTestRunner`` (engine-side; see the
   ## reprobuild ``ct_test_runner_install`` helper).
-  newTestRunner(
+  result = newTestRunner(
     name = "ct-test-runner-adapter",
     run = proc(binary: TestBinary; filter: string): ExitCode =
       adapterRunInvocation(binary, filter),
@@ -210,3 +295,9 @@ proc ctTestRunner*(): TestRunner =
       adapterListInvocation(binary),
     enumerate = proc(binary: TestBinary): seq[QualifiedName] =
       adapterEnumerateInvocation(binary))
+  result.runBatch = ctTestRunBatch
+  result.supportsPartition = proc(): set[PartitionMode] = {pmFile}
+
+# The stdlib picks a runner by the ``testRunner`` variant from the contract's
+# registry; compiling this module in is what makes ``ct-test`` available.
+registerTestRunner("ct-test", ctTestRunner)
