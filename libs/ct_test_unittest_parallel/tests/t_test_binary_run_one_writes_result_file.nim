@@ -1,4 +1,4 @@
-## M2 verification: ``--run "<name>"`` with ``$NIMTEST_RESULT_FILE``
+## Test-binary protocol: ``--run "<name>"`` with ``$NIMTEST_RESULT_FILE``
 ## set produces a JSON result file with the required fields
 ## (``status``, ``duration_ms``, ``checkpoints``, ``exception``) and
 ## exits 0/1/2 matching the result status.

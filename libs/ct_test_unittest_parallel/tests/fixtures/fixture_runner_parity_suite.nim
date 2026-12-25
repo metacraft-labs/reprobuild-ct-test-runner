@@ -1,4 +1,4 @@
-## Fixture binary for the M4 ct-test-runner parity + partition tests.
+## Fixture binary for the ct-test-runner parity and partition tests.
 ##
 ## Declares FIVE deterministic test cases across two suites:
 ##
@@ -8,10 +8,10 @@
 ## * ``beta::pass_d``   — passes
 ## * ``beta::pass_e``   — passes
 ##
-## Used by the M4 parity and partition-file verification tests:
+## Used by the parity and partition-file tests:
 ##
 ## * ``t_ct_test_runner_full_suite_parity`` builds one copy, runs it
-##   through both the M3 internal runner and the new ct-test-runner,
+##   through both reprobuild's built-in runner and ct-test-runner,
 ##   and asserts the pass/fail/skip totals match exactly.
 ## * ``t_ct_test_runner_partition_file_mode`` builds one copy, writes
 ##   a partition file naming three of the five tests, and asserts

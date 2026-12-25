@@ -1,4 +1,4 @@
-## M2 verification: backward compatibility — a test source written
+## Backward compatibility: a test source written
 ## against ``std/unittest`` must run identically when the binary is
 ## NOT given protocol flags, regardless of whether the
 ## ``ct_test_unittest_parallel`` library is on ``--path``.
@@ -14,7 +14,7 @@
 ## 3. The binary's exit code is the standard ``std/unittest``
 ##    convention: 0 if all tests pass, 1 otherwise.
 ##
-## This validates that the M1 reprobuild suite — whose ~385 test
+## This validates that reprobuild's own test suite — whose ~385 test
 ## files all use ``import std/unittest`` — stays runnable without
 ## modifications.
 

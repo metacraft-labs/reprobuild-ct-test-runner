@@ -1,16 +1,18 @@
-## t_ct_test_runner_full_suite_parity —
-## Test-Edges-And-Parallel-Runner M4 verification.
+## t_ct_test_runner_full_suite_parity — the standalone runner reports
+## the same totals as reprobuild's built-in runner.
 ##
 ## Builds a small protocol-aware fixture binary (5 test cases:
 ## 4 PASS + 1 SKIP), then runs it through BOTH:
 ##
-## * the M3 internal runner at
+## * reprobuild's built-in test runner at
 ##   ``../reprobuild/build/bin/repro_test_runner``, and
-## * the new M4 external runner at
+## * the standalone ``ct-test-runner`` (a port of that runner) at
 ##   ``../ct-test/build/bin/ct-test-runner``,
 ##
 ## and asserts the pass/fail/skip totals match exactly. This is the
-## load-bearing equivalence assertion for the M4 cut-over.
+## equivalence check that lets ``ct-test-runner`` replace the built-in
+## runner: if the two disagree on any total, the replacement would
+## change test results.
 ##
 ## Soft-skips if either runner binary is missing — the parity test is
 ## meaningful only when both have been built.
@@ -18,7 +20,7 @@
 import std/[json, os, osproc, strutils, tempfiles, unittest]
 
 const FixtureSrc = currentSourcePath().parentDir() /
-  "fixtures" / "fixture_m4_parity_suite.nim"
+  "fixtures" / "fixture_runner_parity_suite.nim"
 
 proc shimSrcDir(): string =
   currentSourcePath().parentDir().parentDir() / "src"
@@ -83,73 +85,73 @@ proc runParityCase(): bool =
   if ws.len == 0:
     checkpoint("skipped — could not locate workspace root")
     return false
-  let m3Runner = ws / "reprobuild" / "build" / "bin" /
+  let reproRunner = ws / "reprobuild" / "build" / "bin" /
     addFileExt("repro_test_runner", ExeExt)
-  let m4Runner = ws / "ct-test" / "build" / "bin" /
+  let ctRunner = ws / "ct-test" / "build" / "bin" /
     addFileExt("ct-test-runner", ExeExt)
-  if not fileExists(m3Runner):
-    checkpoint("skipped — M3 runner not built at " & m3Runner)
+  if not fileExists(reproRunner):
+    checkpoint("skipped — repro_test_runner not built at " & reproRunner)
     return false
-  if not fileExists(m4Runner):
-    checkpoint("skipped — ct-test-runner not built at " & m4Runner)
+  if not fileExists(ctRunner):
+    checkpoint("skipped — ct-test-runner not built at " & ctRunner)
     return false
 
-  let tempRoot = createTempDir("ct-test-m4-parity-", "")
+  let tempRoot = createTempDir("ct-test-runner-parity-", "")
   defer: removeDir(tempRoot)
 
   # Build the fixture once, then mirror it into separate bin
   # directories so each runner has its own scan target (and the
-  # M3 runner's exclude-list-against-itself doesn't interfere).
-  let fixtureBin = tempRoot / addFileExt("t_m4_parity_fixture", ExeExt)
+  # built-in runner's exclude-list-against-itself doesn't interfere).
+  let fixtureBin = tempRoot / addFileExt("t_runner_parity_fixture", ExeExt)
   let okBuild = compileFixture(tempRoot, fixtureBin)
   check okBuild
   if not okBuild:
     return true   # ran (fixture build attempted); check already failed
 
-  let binDirM3 = tempRoot / "bin-m3"
-  let binDirM4 = tempRoot / "bin-m4"
-  createDir(binDirM3)
-  createDir(binDirM4)
+  let binDirRepro = tempRoot / "bin-repro"
+  let binDirCt = tempRoot / "bin-ct"
+  createDir(binDirRepro)
+  createDir(binDirCt)
   copyBinaryAs(fixtureBin,
-    binDirM3 / addFileExt("t_m4_parity_fixture", ExeExt))
+    binDirRepro / addFileExt("t_runner_parity_fixture", ExeExt))
   copyBinaryAs(fixtureBin,
-    binDirM4 / addFileExt("t_m4_parity_fixture", ExeExt))
+    binDirCt / addFileExt("t_runner_parity_fixture", ExeExt))
 
-  let m3 = runWithRunner(m3Runner, binDirM3,
-                         tempRoot / "summary-m3.json",
-                         tempRoot / "results-m3")
-  let m4 = runWithRunner(m4Runner, binDirM4,
-                         tempRoot / "summary-m4.json",
-                         tempRoot / "results-m4")
+  let reproTotals = runWithRunner(reproRunner, binDirRepro,
+                         tempRoot / "summary-repro.json",
+                         tempRoot / "results-repro")
+  let ctTotals = runWithRunner(ctRunner, binDirCt,
+                         tempRoot / "summary-ct.json",
+                         tempRoot / "results-ct")
 
-  checkpoint("M3 totals: passed=" & $m3.passed &
-    " failed=" & $m3.failed & " skipped=" & $m3.skipped &
-    " exit=" & $m3.exitCode)
-  checkpoint("M4 totals: passed=" & $m4.passed &
-    " failed=" & $m4.failed & " skipped=" & $m4.skipped &
-    " exit=" & $m4.exitCode)
-  if m3.exitCode != 0:
-    checkpoint("M3 output: " & m3.output)
-  if m4.exitCode != 0:
-    checkpoint("M4 output: " & m4.output)
+  checkpoint("repro_test_runner totals: passed=" & $reproTotals.passed &
+    " failed=" & $reproTotals.failed & " skipped=" & $reproTotals.skipped &
+    " exit=" & $reproTotals.exitCode)
+  checkpoint("ct-test-runner totals: passed=" & $ctTotals.passed &
+    " failed=" & $ctTotals.failed & " skipped=" & $ctTotals.skipped &
+    " exit=" & $ctTotals.exitCode)
+  if reproTotals.exitCode != 0:
+    checkpoint("repro_test_runner output: " & reproTotals.output)
+  if ctTotals.exitCode != 0:
+    checkpoint("ct-test-runner output: " & ctTotals.output)
 
   # Both runners must agree on the per-status totals.
-  check m3.passed == m4.passed
-  check m3.failed == m4.failed
-  check m3.skipped == m4.skipped
+  check reproTotals.passed == ctTotals.passed
+  check reproTotals.failed == ctTotals.failed
+  check reproTotals.skipped == ctTotals.skipped
 
   # Fixture is 4 PASS + 1 SKIP, no failures.
-  check m3.passed == 4
-  check m3.failed == 0
-  check m3.skipped == 1
+  check reproTotals.passed == 4
+  check reproTotals.failed == 0
+  check reproTotals.skipped == 1
 
   # And both must return exit 0 (no failures).
-  check m3.exitCode == 0
-  check m4.exitCode == 0
+  check reproTotals.exitCode == 0
+  check ctTotals.exitCode == 0
   return true
 
 suite "t_ct_test_runner_full_suite_parity":
-  test "M3 internal runner and M4 ct-test-runner agree on pass/fail/skip totals":
+  test "repro_test_runner and ct-test-runner agree on pass/fail/skip totals":
     let ran = runParityCase()
     if not ran:
       skip()

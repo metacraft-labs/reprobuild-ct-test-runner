@@ -1,26 +1,30 @@
-## t_ct_test_runner_partition_file_mode —
-## Test-Edges-And-Parallel-Runner M4 verification.
+## t_ct_test_runner_partition_file_mode — ``ct-test-runner`` runs only
+## the tests a partition file lists.
 ##
 ## Asserts ``ct-test-runner run --partition file:<path> <binary>`` runs
 ## exactly the test cases listed in the partition file, with the other
 ## cases marked as skipped-by-partition in the JSON summary.
 ##
 ## Strategy: build the same 5-case fixture used by the parity test
-## (``fixture_m4_parity_suite``), write a partition file listing
+## (``fixture_runner_parity_suite``), write a partition file listing
 ## three of the five fully-qualified names, run ct-test-runner against
 ## that fixture binary, and inspect ``test-logs/parallel-run.json``.
 ##
 ## Also covers two error-mode cases:
 ##
-## * ``--partition slice:1/4`` exits 2 with a diagnostic (slice/hash
-##   sharding belongs to the upstream ct-test-runner).
+## * ``--partition slice:1/4`` exits 2 with a diagnostic. This runner
+##   implements only the ``file:<path>`` partition (an explicit list of
+##   test names); splitting a suite into numbered slices or by hash is
+##   the job of reprobuild's ``repro test`` sharding, which writes those
+##   files, so the diagnostic must name ``file:<path>`` as the form to
+##   use instead.
 ## * Names in the partition file that don't appear in the catalog emit
 ##   a one-time warning.
 
 import std/[json, os, osproc, strutils, tempfiles, unittest]
 
 const FixtureSrc = currentSourcePath().parentDir() /
-  "fixtures" / "fixture_m4_parity_suite.nim"
+  "fixtures" / "fixture_runner_parity_suite.nim"
 
 proc shimSrcDir(): string =
   currentSourcePath().parentDir().parentDir() / "src"
@@ -44,7 +48,7 @@ proc compileFixture(workRoot, outBin: string): bool =
     quoteShell(FixtureSrc)
   execCmd(cmd) == 0
 
-proc m4RunnerPath(): string =
+proc ctTestRunnerPath(): string =
   let ws = workspaceRoot()
   if ws.len == 0:
     return ""
@@ -52,14 +56,14 @@ proc m4RunnerPath(): string =
     addFileExt("ct-test-runner", ExeExt)
 
 proc runPartitionFileCase(): bool =
-  let runner = m4RunnerPath()
+  let runner = ctTestRunnerPath()
   if runner.len == 0 or not fileExists(runner):
     checkpoint("skipped — ct-test-runner not built at " & runner)
     return false
 
-  let tempRoot = createTempDir("ct-test-m4-part-", "")
+  let tempRoot = createTempDir("ct-test-partition-", "")
   defer: removeDir(tempRoot)
-  let fixtureBin = tempRoot / addFileExt("t_m4_part_fixture", ExeExt)
+  let fixtureBin = tempRoot / addFileExt("t_partition_fixture", ExeExt)
   let okBuild = compileFixture(tempRoot, fixtureBin)
   check okBuild
   if not okBuild:
@@ -69,7 +73,7 @@ proc runPartitionFileCase(): bool =
   # executed-tests array of the summary.
   let partitionFile = tempRoot / "partition.txt"
   writeFile(partitionFile, """
-# M4 partition-file selection — 3 of 5 fixture tests.
+# Partition-file selection — 3 of 5 fixture tests.
 alpha::pass_a
 beta::pass_d
 beta::pass_e
@@ -127,27 +131,27 @@ beta::pass_e
   return true
 
 proc runPartitionSliceDiagnosticCase(): bool =
-  let runner = m4RunnerPath()
+  let runner = ctTestRunnerPath()
   if runner.len == 0 or not fileExists(runner):
     checkpoint("skipped — ct-test-runner not built")
     return false
   let cmd = quoteShell(runner) & " run --partition=slice:1/4" &
-    " --bin-dir=/tmp/nonexistent-m4-slice"
+    " --bin-dir=/tmp/nonexistent-partition-slice"
   let (output, exitCode) = execCmdEx(cmd)
   check exitCode == 2
   check output.contains("slice")
-  check output.contains("Nim-Parallel-Test-Framework")
+  check output.contains("file:<path>")
   return true
 
 proc runPartitionMissingNamesCase(): bool =
-  let runner = m4RunnerPath()
+  let runner = ctTestRunnerPath()
   if runner.len == 0 or not fileExists(runner):
     checkpoint("skipped — ct-test-runner not built")
     return false
 
-  let tempRoot = createTempDir("ct-test-m4-part-miss-", "")
+  let tempRoot = createTempDir("ct-test-partition-miss-", "")
   defer: removeDir(tempRoot)
-  let fixtureBin = tempRoot / addFileExt("t_m4_part_miss_fixture",
+  let fixtureBin = tempRoot / addFileExt("t_partition_miss_fixture",
     ExeExt)
   let okBuild = compileFixture(tempRoot, fixtureBin)
   check okBuild

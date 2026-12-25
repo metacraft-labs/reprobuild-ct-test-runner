@@ -1,6 +1,6 @@
 version = "0.1.0"
 author = "Metacraft Labs"
-description = "TestRunner cross-cutting-interface adapter that delegates to ct-test-runner — Spec-Implementation M4."
+description = "In-process TestRunner adapter for reprobuild: lists and runs test binaries through each binary's own test protocol."
 license = "MIT"
 srcDir = "src"
 

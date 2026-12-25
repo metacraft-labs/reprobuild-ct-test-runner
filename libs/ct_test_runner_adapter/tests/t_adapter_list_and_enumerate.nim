@@ -1,4 +1,5 @@
-## t_adapter_list_and_enumerate — Spec-Implementation M4 verification.
+## t_adapter_list_and_enumerate — the adapter's ``list`` and
+## ``enumerate`` read the test binary's own catalog.
 ##
 ## Confirms the ``TestRunner`` adapter's ``list`` and ``enumerate``
 ## procs invoke the test binary's own ``--list-json`` / ``--list``

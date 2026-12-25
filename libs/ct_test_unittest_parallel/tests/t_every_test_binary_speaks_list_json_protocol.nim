@@ -1,4 +1,4 @@
-## M2 verification: ``--list-json`` produces valid JSON with a
+## Test-binary protocol: ``--list-json`` produces valid JSON with a
 ## non-empty ``tests`` array, each entry having ``name``, ``suite``,
 ## ``file``, ``line``.
 ##
