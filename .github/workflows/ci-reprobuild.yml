@@ -19,8 +19,19 @@ on:
   pull_request:
     branches: [main, dev, stable]
 
+# The job mints no GitHub App token, and the workflow's own token can only
+# read.
+permissions:
+  contents: read
+
+# Forks: every job carries a same-repository guard, so by default a pull request from a fork runs
+# no job here and does not reach our runners. Push runs pass the guard's first clause (the
+# pull_request object is empty on push). Actions are pinned by full commit sha;
+# setup-dev-env 1a8ad2bd runs with no token (its setup-nix installs no Git credential).
+
 jobs:
   reprobuild:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     name: ${{ matrix.os }}-${{ matrix.arch }} — repro build/test
     strategy:
       fail-fast: false
@@ -43,32 +54,15 @@ jobs:
             runner: [self-hosted, windows, arm64]
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
-
-      # Mint a GitHub App installation token via the CI Token Provider
-      # app so the reprobuild flake/sibling steps can clone the private
-      # sibling repositories this build needs.  GitHub free plan restricts
-      # org-level secrets with visibility ALL from being readable in private repos,
-      # so we mint per-run tokens from the app secrets stored at repo
-      # level (CI_TOKEN_PROVIDER_APP_ID + CI_TOKEN_PROVIDER_PRIVATE_KEY).
-      # Minted before the sibling clones so the workspace-lock manifest
-      # checkout (a private repository) can authenticate.
-      - name: Mint installation token for cross-repo sibling clones
-        id: ci_token
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ secrets.CI_TOKEN_PROVIDER_APP_ID }}
-          private-key: ${{ secrets.CI_TOKEN_PROVIDER_PRIVATE_KEY }}
-          owner: metacraft-labs
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup dev env (reprobuild flavor)
         # setup-dev-env clones the siblings listed in .github/sibling-repos
         # (codetracer-trace-format, codetracer-trace-format-nim) at the
         # workspace-lock-pinned revisions before materialising the env.
-        uses: metacraft-labs/metacraft-github-actions/setup-dev-env@dev
+        uses: metacraft-labs/metacraft-github-actions/setup-dev-env@1a8ad2bd4f158dc9ca897b97773ea708545555a3
         with:
           env-flavor: reprobuild
-          gh-token: ${{ steps.ci_token.outputs.token }}
 
       - name: repro build
         # Builds the conventional `build` collection declared in
@@ -92,7 +86,7 @@ jobs:
 
       - name: Upload logs on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: reprobuild-logs-${{ matrix.os }}-${{ matrix.arch }}
           path: |
