@@ -27,9 +27,7 @@ via its own probing logic; reprobuild's static type annotations on the
 
 ## Future work
 
-Per the [Reprobuild-CI-Sharding-Support
-campaign](https://github.com/metacraft-labs/codetracer-specs/blob/main/Planned-Features/Reprobuild-CI-Sharding-Support.milestones.org)
-in codetracer-specs:
+Planned next, for sharding tests across CI jobs:
 
 - `ct-test-runner` minimum-features runner — process-per-test, multi-binary,
   `--partition file:`, counter-mode console reporter.

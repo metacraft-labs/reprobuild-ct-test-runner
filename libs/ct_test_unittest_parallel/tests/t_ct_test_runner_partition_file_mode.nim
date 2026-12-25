@@ -15,7 +15,7 @@
 ## * ``--partition slice:1/4`` exits 2 with a diagnostic (slice/hash
 ##   sharding belongs to the upstream ct-test-runner).
 ## * Names in the partition file that don't appear in the catalog emit
-##   a one-time warning (per codetracer-specs §15.1).
+##   a one-time warning.
 
 import std/[json, os, osproc, strutils, tempfiles, unittest]
 

@@ -31,10 +31,12 @@
   can import only the adapters they need.
 
 - `ct-test-runner` (when it ships) speaks the Tier-1 "Standard" binary
-  protocol per
-  [Nim-Parallel-Test-Framework.md §3.6](https://github.com/metacraft-labs/codetracer-specs/blob/main/Planned-Features/Nim-Parallel-Test-Framework.md).
-  It probes binaries to identify their framework when no reprobuild static
-  annotation is available.
+  protocol: a test binary answers `--list` (one `<suite>::<test>` per
+  line), `--list-json` (a JSON catalog), `--run "<suite>::<test>"` (exit
+  0/1/2 for pass/fail/skip), and writes JSON results to the file named by
+  `NIMTEST_RESULT_FILE`. `libs/ct_test_unittest_parallel` implements it
+  for `std/unittest`. `ct-test-runner` probes binaries to identify their
+  framework when no reprobuild static annotation is available.
 
 ## Workspace coupling
 

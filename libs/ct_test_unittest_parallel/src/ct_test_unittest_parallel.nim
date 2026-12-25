@@ -1,9 +1,8 @@
 ## ct_test_unittest_parallel — Tier-1 "Standard" binary-runner
 ## protocol shim around ``std/unittest``.
 ##
-## Implements the protocol surface specified by
-## `codetracer-specs/Planned-Features/Nim-Parallel-Test-Framework.md §3.6`
-## ("Standard" tier):
+## Implements the "Standard" tier of the protocol, whose whole surface
+## is:
 ##
 ## * ``--list`` — print one ``<suite>::<test>`` per line, exit 0
 ## * ``--list-json`` — print a JSON catalog (``tests`` array with

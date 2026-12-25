@@ -2,9 +2,9 @@
 ##
 ## Confirms the ``TestRunner`` adapter's ``list`` and ``enumerate``
 ## procs invoke the test binary's own ``--list-json`` / ``--list``
-## protocol surface (Tier-1 "Standard" — see
-## ``codetracer-specs/Planned-Features/Nim-Parallel-Test-Framework.md``
-## §3.6) and parse the expected catalog shape:
+## protocol surface (the Tier-1 "Standard" protocol that
+## ``ct_test_unittest_parallel`` implements) and parse the expected
+## catalog shape:
 ##
 ##   * ``list(binary)`` returns one ``TestCase`` per declared test,
 ##     with ``qualifiedName`` in ``<suite>::<test>`` form and a
