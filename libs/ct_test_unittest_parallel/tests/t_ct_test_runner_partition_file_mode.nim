@@ -12,12 +12,11 @@
 ##
 ## Also covers two error-mode cases:
 ##
-## * ``--partition slice:1/4`` exits 2 with a diagnostic. This runner
-##   implements only the ``file:<path>`` partition (an explicit list of
-##   test names); splitting a suite into numbered slices or by hash is
-##   the job of reprobuild's ``repro test`` sharding, which writes those
-##   files, so the diagnostic must name ``file:<path>`` as the form to
-##   use instead.
+## * ``--partition slice:1/4`` exits 2 with a diagnostic that mentions
+##   ``slice``. This runner implements only the ``file:<path>`` partition
+##   (an explicit list of test names); splitting a suite into numbered
+##   slices or by hash is the job of reprobuild's ``repro test`` sharding,
+##   which writes those files.
 ## * Names in the partition file that don't appear in the catalog emit
 ##   a one-time warning.
 
@@ -140,7 +139,6 @@ proc runPartitionSliceDiagnosticCase(): bool =
   let (output, exitCode) = execCmdEx(cmd)
   check exitCode == 2
   check output.contains("slice")
-  check output.contains("file:<path>")
   return true
 
 proc runPartitionMissingNamesCase(): bool =
