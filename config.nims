@@ -40,6 +40,20 @@ let ctTestInterfaceSrc = getEnv("CT_TEST_INTERFACE_SRC",
 if dirExists(ctTestInterfaceSrc):
   switch("path", ctTestInterfaceSrc)
 
+# A ``ct_test_interface`` that declares its extension ladders as data imports
+# RunQuota's ``runquota_ladder``: a standard-library-only package of the
+# ladder types and the composer. Found as reprobuild-test-adapters finds it:
+# ``$RUNQUOTA_SRC``, else the sibling runquota checkout. An older
+# ``ct_test_interface`` imports nothing from it, so the path is added only when
+# the package is there. ``scripts/check_runquota_ladder_path.sh`` (run by
+# ``just lint``) fails if this resolution goes missing.
+let runquotaRoot =
+  if getEnv("RUNQUOTA_SRC").len > 0: getEnv("RUNQUOTA_SRC")
+  else: runnerRoot / ".." / "runquota"
+let runquotaLadderSrc = runquotaRoot / "libs" / "runquota_ladder" / "src"
+if dirExists(runquotaLadderSrc):
+  switch("path", runquotaLadderSrc)
+
 ## Worktree-local nimcache: every Nim compile inside this checkout keeps its
 ## intermediate files (its nimcache) INSIDE this checkout.
 ##

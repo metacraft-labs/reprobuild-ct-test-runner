@@ -66,9 +66,11 @@ package ct_test_runner:
     var builds, executes: seq[BuildActionDef] = @[]
     let paths = @["libs/ct_test_unittest_parallel/src",
       "libs/ct_test_runner_adapter/src", "libs/ct_incremental_adapter/src",
-      "../reprobuild-test-adapters/src", "../reprobuild/libs/ct_test_interface/src"]
+      "../reprobuild-test-adapters/src", "../reprobuild/libs/ct_test_interface/src",
+      "../runquota/libs/runquota_ladder/src"]
     let inputs = @["libs", "tests", "config.nims", "ct_test.nimble", "scripts/run_tests.sh",
-      "../reprobuild-test-adapters/src", "../reprobuild/libs/ct_test_interface/src"]
+      "../reprobuild-test-adapters/src", "../reprobuild/libs/ct_test_interface/src",
+      "../runquota/libs/runquota_ladder/src"]
     for s in ctTestSpecs:
       let source = case s.sublib
         of slUnittestParallel: "libs/ct_test_unittest_parallel/tests/" & s.stem & ".nim"

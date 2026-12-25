@@ -25,6 +25,10 @@
   `ct_test_interface` schema contract currently hosted in reprobuild/libs.
   `config.nims` resolves `CT_TEST_INTERFACE_SRC`, or `REPROBUILD_SRC`, or the
   sibling checkout. This source dependency does not import the engine.
+  `ct_test_interface` imports RunQuota's standard-library-only
+  `runquota_ladder`; `config.nims` resolves it from `RUNQUOTA_SRC` or the
+  sibling runquota checkout, and `scripts/check_runquota_ladder_path.sh`
+  (part of `just lint`) fails if that resolution is lost.
 
 - Per-framework adapter modules (`ct_test_nim_unittest`, future
   `ct_test_cargo`, etc.) live in separate `libs/` directories so consumers

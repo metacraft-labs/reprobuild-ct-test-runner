@@ -44,6 +44,10 @@ The observation adapter uses the leaf `ct_test_interface` schema package in
 the sibling reprobuild checkout. Set `CT_TEST_INTERFACE_SRC` to its `src`
 directory, or `REPROBUILD_SRC` to an alternate checkout, when using another
 layout. This is a compile-time schema dependency, not an engine dependency.
+`ct_test_interface` in turn imports RunQuota's `runquota_ladder` (the data
+types of its extension ladders, standard library only), found from
+`$RUNQUOTA_SRC` or a sibling runquota checkout. `just lint` checks that
+`config.nims` resolves it.
 
 ```bash
 just build      # build any apps (none yet)
