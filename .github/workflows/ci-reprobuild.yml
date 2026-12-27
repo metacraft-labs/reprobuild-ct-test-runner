@@ -35,7 +35,7 @@ jobs:
     # self-hosted `[self-hosted, linux, arm64]` pool in December 2026 found no
     # runner and waited until they were cancelled. Those labels stay the fallback.
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
-    uses: metacraft-labs/devops-modules/.github/workflows/reusable-choose-runner.yml@cd73eba732b9190499ec78e1e65b0dd784507440
+    uses: metacraft-labs/devops-modules/.github/workflows/reusable-choose-runner.yml@146ea35853f859bcf78cc5da7fa53705a825da30
     with:
       preferred: ubuntu-24.04-arm
       fallback: '["self-hosted","linux","arm64"]'
@@ -53,7 +53,7 @@ jobs:
             runner: [self-hosted, linux, x64]
           - os: linux
             arch: arm64
-            runner: [self-hosted, linux, arm64]
+            # no `runner`: choose-linux-arm64 names it
           - os: macos
             arch: arm64
             runner: [self-hosted, macos, arm64]
@@ -63,7 +63,7 @@ jobs:
           - os: windows
             arch: arm64
             runner: [self-hosted, windows, arm64]
-    runs-on: ${{ matrix.os == 'linux' && matrix.arch == 'arm64' && fromJSON(needs.choose-linux-arm64.outputs.runs_on) || matrix.runner }}
+    runs-on: ${{ matrix.runner || fromJSON(needs.choose-linux-arm64.outputs.runs_on) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
