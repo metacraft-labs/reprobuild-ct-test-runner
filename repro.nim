@@ -61,6 +61,11 @@ package ct_test_runner:
       "gcc >=12"
     when not defined(windows):
       "sh"
+  # Checked out beside this repository, never built: the build below compiles
+  # against sources of both.
+  pinned:
+    "reprobuild"
+    "reprobuild-test-adapters"
   build:
     discard buildPool(serialPool, 1)
     var builds, executes: seq[BuildActionDef] = @[]
